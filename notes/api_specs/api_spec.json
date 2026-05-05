@@ -25,7 +25,8 @@
                 "read": "read notes",
                 "write": "create notes",
                 "update": "update notes",
-                "delete": "delete notes"
+                "delete": "delete notes",
+                "admin": "admin access"
             },
             "type": "oauth2"
         }
