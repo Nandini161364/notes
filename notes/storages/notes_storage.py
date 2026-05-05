@@ -2,7 +2,7 @@ from notes.models import Notes, User, VersionHistory
 from notes.interactors.dtos import NoteDetailsDTO, NoteIdDTO, SharedNoteDTO
 
 class NotesStorage:
-    def _get_note_details_dto(self, note):
+    def get_note_details_dto(self, note):
         return NoteDetailsDTO(
             id=note.id,
             title=note.title,
@@ -42,7 +42,7 @@ class NotesStorage:
         except Notes.DoesNotExist:
             return None
     
-    def _get_note_with_full_details(self, note_id):
+    def get_note_with_full_details(self, note_id):
         try:
             return Notes.objects.select_related(
                 'created_by'  
@@ -57,10 +57,10 @@ class NotesStorage:
             return None
 
     def get_note_details_by_id(self, note_id):
-        note = self._get_note_with_full_details(note_id)
+        note = self.get_note_with_full_details(note_id)
         if note is None:
             return None
-        return self._get_note_details_dto(note)
+        return self.get_note_details_dto(note)
         
     def update_note(self, note_id, updated_note):
         try:
@@ -84,14 +84,14 @@ class NotesStorage:
         except Notes.DoesNotExist:
             return None
         
-    def _get_favorite_notes_by_user_id(self, user_id):
+    def get_favorite_notes_by_user_id(self, user_id):
         favourite_notes = Notes.objects.filter(favorites__user_id=user_id).select_related('created_by').prefetch_related('favorites', 'comments', 'tags', 'collections', 'shared_notes')
         return favourite_notes
 
     def get_favorite_note_details_by_user_id(self, user_id):
-        favourite_notes = self._get_favorite_notes_by_user_id(user_id)
+        favourite_notes = self.get_favorite_notes_by_user_id(user_id)
         return [
-            self._get_note_details_dto(note)
+            self.get_note_details_dto(note)
             for note in favourite_notes
         ]
     def delete_note(self, note_id):

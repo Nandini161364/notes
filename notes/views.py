@@ -26,7 +26,7 @@ from .presenters.notes_presenter import NotesPresenter
 # Create your views here.
 @api_view(['POST'])
 @authentication_classes([OAuth2Authentication])
-@protected_resource(['write'])
+@protected_resource(['write', 'admin'])
 
 def create_notes(request):
     try:
@@ -98,7 +98,7 @@ def get_notes_details(request, note_id):
 
 @api_view(['GET'])
 @authentication_classes([OAuth2Authentication])
-@protected_resource(['read'])
+@protected_resource(['admin'])
 def user_favorite_notes(request, user_id):
     try:
         interactor = GetFavoriteNotesOfUserInteractor(storage=NotesStorage(), presenter=NotesPresenter())
@@ -112,7 +112,7 @@ def user_favorite_notes(request, user_id):
 
 @api_view(['DELETE'])
 @authentication_classes([OAuth2Authentication])
-@protected_resource(['delete'])
+@protected_resource(['admin'])
 def delete_note(request, note_id):
     try:
         interactor = DeleteNotesInteractor(storage=NotesStorage(), presenter=NotesPresenter())

@@ -22,10 +22,10 @@
             "tokenUrl": "http://127.0.0.1:8000/oauth2/token",
             "flow": "password",
             "scopes": {
-                "read": "read users",
-                "write": "create users",
-                "update": "update users",
-                "delete": "delete users"
+                "read": "read notes",
+                "write": "create notes",
+                "update": "update notes",
+                "delete": "delete notes"
             },
             "type": "oauth2"
         }
@@ -48,12 +48,20 @@
                     "type": "string",
                     "format": "date-time"
                 },
-                "updated_at": {
+                "created_by": {
+                    "type": "integer",
+                    "format": "int64"
+                },
+                "notes_type": {
                     "type": "string",
-                    "format": "date-time"
+                    "enum": ["private", "public"]
+                },
+                "version_number": {
+                    "type": "integer",
+                    "format": "int32"
                 }
             },
-            "required": ["title", "content"]
+            "required": ["title", "content", "created_by"]
         },
         "CreateNote": {
             "type": "object",
@@ -89,6 +97,68 @@
                 }
             },
             "required": ["username", "email", "password"]
+        },
+        "NoteDetails": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "integer",
+                    "format": "int64"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "content": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string",
+                    "format": "date-time"
+                },
+                "created_by": {
+                    "type": "integer",
+                    "format": "int64"
+                },
+                "notes_type": {
+                    "type": "string",
+                    "enum": ["private", "public"]
+                },
+                "version": {
+                    "type": "integer",
+                    "format": "int32"
+                },
+                "comments_count": {
+                    "type": "integer",
+                    "format": "int32"
+                },
+                "shared_with": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "user_id": {
+                                "type": "integer",
+                                "format": "int64"
+                            },
+                            "role": {
+                                "type": "string",
+                                "enum": ["viewer", "editor"]
+                            }
+                        }
+                    }
+                },
+                "tags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "updated_by": {
+                    "type": "integer",
+                    "format": "int64"
+                }
+            },
+            "required": ["id", "title", "content", "created_at", "created_by", "version"]
         }
     },
     "parameters": {},
@@ -135,16 +205,16 @@
                 },
                 "security": [
                     {
-                        "oauth": ["write"]
+                        "oauth": ["write", "admin"]
                     }
                 ]
             }
         },
-        "/notes/get_note/{note_id}": {
+        "/notes/get_note_details/{note_id}": {
             "get": {
                 "summary": "Get a note by ID",
                 "description": "This endpoint allows users to retrieve a note by its ID.",
-                "operationId": "get_note",
+                "operationId": "get_note_details",
                 "parameters": [
                     {
                         "name": "note_id",
@@ -159,57 +229,7 @@
                     "200": {
                         "description": "Note retrieved successfully",
                         "schema": {
-                            "id": {
-                                "type": "integer",
-                                "format": "int64"
-                            },
-                            "title": {
-                                "type": "string"
-                            },
-                            "content": {
-                                "type": "string"
-                            },
-                            "created_at": {
-                                "type": "string",
-                                "format": "date-time"
-                            },
-                            "created_by": {
-                                "type": "integer",
-                                "format": "int64"
-                            },
-                            "version": {
-                                "type": "integer",
-                                "format": "int32"
-                            },
-                            "comments_count": {
-                                "type": "integer",
-                                "format": "int32"
-                            },
-                            "shared_with": {
-                                "type": "array",
-                                "items": {
-                                    "type": "dict",
-                                    "properties": {
-                                        "user_id": {
-                                            "type": "integer",
-                                            "format": "int64"
-                                        },
-                                        "role": {
-                                            "type": "string",
-                                            "enum": ["viewer", "editor"]
-                                        }
-                                    }
-                                }
-                            },
-                            "tags": {
-                                "type": "array",
-                                "items": {
-                                    "type": "string"
-                                }
-                            },
-                            "updated_by": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/NoteDetails"
                         }
                     },
                     "404": {
@@ -221,7 +241,7 @@
                 },
                 "security": [
                     {
-                        "oauth": ["read"]
+                        "oauth": ["read", "admin"]
                     }
                 ]
             }
@@ -269,7 +289,79 @@
                 },
                 "security": [
                     {
-                        "oauth": ["update"]
+                        "oauth": ["update", "admin"]
+                    }
+                ]
+            }
+        },
+        "/notes/delete_note/{note_id}": {
+            "delete": {
+                "summary": "Delete a note by ID",
+                "description": "This endpoint allows users to delete a note by its ID.",
+                "operationId": "delete_note",
+                "parameters": [
+                    {
+                        "name": "note_id",
+                        "in": "path",
+                        "description": "ID of the note to delete",
+                        "required": true,
+                        "type": "integer",
+                        "format": "int64"
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Note deleted successfully"
+                    },
+                    "404": {
+                        "description": "Note not found"
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    }
+                },
+                "security": [
+                    {
+                        "oauth": ["delete", "admin"]
+                    }
+                ]
+            }
+        },
+        "/notes/user_favorite_notes/{user_id}": {
+            "get": {
+                "summary": "Get a user's favorite notes",
+                "description": "This endpoint allows users to retrieve their favorite notes by their user ID.",
+                "operationId": "get_user_favorite_notes",
+                "parameters": [
+                    {
+                        "name": "user_id",
+                        "in": "path",
+                        "description": "ID of the user to retrieve favorite notes for",
+                        "required": true,
+                        "type": "integer",
+                        "format": "int64"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Favorite notes retrieved successfully",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/Note"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "User not found"
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    }
+                },
+                "security": [
+                    {
+                        "oauth": ["read", "admin"]
                     }
                 ]
             }
